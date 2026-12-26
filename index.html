@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4b2e83">
+<title>تقسيم PDF — أجزاء أقل من ١٠ ميجا</title>
+<style>
+  :root{
+    --ink:#1c1630;
+    --muted:#6b6480;
+    --line:#e6e1f0;
+    --accent:#4b2e83;
+    --accent-dark:#3a2268;
+    --gold:#c9a227;
+    --ok:#1f7a4d;
+    --bad:#a3282b;
+    --bg:#f5f2fa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Naskh Arabic","Droid Arabic Naskh","Segoe UI",Tahoma,"Geeza Pro",Arial,sans-serif;
+    font-size:17px;
+    line-height:1.7;
+    -webkit-text-size-adjust:100%;
+  }
+  main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:12px 0 4px}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:0}
+  .sub{margin:0 auto;color:var(--muted);font-size:15px;max-width:46ch}
+  .rule{width:56px;height:3px;background:var(--gold);border-radius:2px;margin:14px auto 0}
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:18px 16px;margin-top:18px;box-shadow:0 1px 2px rgba(28,22,48,.04)
+  }
+  .pick{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    border:2px dashed #cfc4e4;border-radius:14px;padding:26px 14px;
+    background:#fbf9ff;cursor:pointer;text-align:center;transition:border-color .15s,background .15s
+  }
+  .pick:active,.pick.hover{border-color:var(--accent);background:#f4efff}
+  .pick input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .pick .big{font-size:18px;font-weight:700;color:var(--accent)}
+  .pick .small{font-size:13.5px;color:var(--muted)}
+  .pick .icon{font-size:30px;line-height:1}
+  .fileinfo{margin-top:14px;font-size:15px}
+  .fileinfo .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .fileinfo .row:last-child{border-bottom:0}
+  .fileinfo .k{color:var(--muted)}
+  .fileinfo .v{font-weight:700;text-align:left;word-break:break-word}
+  #progress{margin-top:14px}
+  .bar{height:10px;background:#ece7f6;border-radius:6px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#7a55bd);transition:width .2s}
+  .status{margin-top:8px;font-size:14.5px;color:var(--muted);min-height:1.4em}
+  #results{margin-top:18px}
+  h2{font-size:19px;margin:0 0 4px}
+  .note{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+  .parts{list-style:none;margin:12px 0 0;padding:0}
+  .part{
+    display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);
+    border-radius:12px;margin-bottom:10px;background:#fff
+  }
+  .part .idx{
+    flex:0 0 40px;height:40px;border-radius:10px;background:#f4efff;color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px
+  }
+  .part .meta{flex:1 1 auto;min-width:0}
+  .part .name{font-weight:700;font-size:15.5px;word-break:break-word}
+  .part .det{font-size:13px;color:var(--muted);margin-top:2px}
+  .part .ok{color:var(--ok);font-weight:700}
+  .part .bad{color:var(--bad);font-weight:700}
+  .part button{
+    flex:0 0 auto;border:0;border-radius:10px;background:var(--accent);color:#fff;
+    font-family:inherit;font-size:14.5px;padding:10px 14px;cursor:pointer
+  }
+  .part button:active{background:var(--accent-dark)}
+  .all{
+    width:100%;margin-top:6px;border:0;border-radius:12px;padding:14px;cursor:pointer;
+    background:var(--gold);color:#2a1f00;font-family:inherit;font-size:17px;font-weight:700
+  }
+  .all:active{background:#b8931f}
+  .warn{
+    background:#fff7e6;border:1px solid #f0d9a8;color:#6b4b00;border-radius:12px;
+    padding:12px 14px;font-size:14px;margin-top:12px
+  }
+  .err{background:#fdecec;border:1px solid #f3c2c2;color:#7d1f1f}
+  .hint{font-size:13px;color:var(--muted);margin-top:10px}
+  footer{margin-top:26px;text-align:center;font-size:12.5px;color:#8b849c}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>تقسيم ملف PDF</h1>
+    <p class="sub">اختار ملف PDF، والأداة تقسمه لأجزاء كل جزء أقل من ١٠ ميجا. كل حاجة بتحصل جوه متصفحك: الملف ما بيترفعش على أي سيرفر، ومفيش حساب ولا تسجيل.</p>
+    <div class="rule"></div>
+  </header>
+
+  <section id="support" class="warn err" hidden></section>
+
+  <section class="card">
+    <label class="pick" id="pick">
+      <input id="file" type="file" accept="application/pdf,.pdf">
+      <span class="icon">📄</span>
+      <span class="big">اختار ملف PDF من جهازك</span>
+      <span class="small">اضغط هنا واختار الملف، والتقسيم يبدأ لوحده</span>
+    </label>
+
+    <div id="fileinfo" class="fileinfo" hidden>
+      <div class="row"><span class="k">اسم الملف</span><span class="v" id="f-name"></span></div>
+      <div class="row"><span class="k">حجم الملف</span><span class="v" id="f-size"></span></div>
+      <div class="row"><span class="k">عدد الصفحات</span><span class="v" id="f-pages"></span></div>
+    </div>
+
+    <div id="progress" hidden>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="status" id="status">بيتقسّم…</div>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="card">
+      <h2 id="results-title">الأجزاء جاهزة</h2>
+      <p class="note" id="results-note"></p>
+      <ul class="parts" id="parts"></ul>
+      <button class="all" id="dl-all">نزّل كل الأجزاء تاني</button>
+      <p class="hint">لو المتصفح سألك «هل تسمح بتنزيل أكتر من ملف؟» اضغط «سماح» عشان الأجزاء كلها تنزل.</p>
+    </div>
+  </section>
+
+  <div id="warnings"></div>
+
+  <footer>
+    الأداة دي مجانية وبالكل. الملفات بتتقسم على جهازك بس، ومفيش أي بيانات بتتبعت لأي مكان.
+  </footer>
+</main>
+
+<script src="pdf-lib.min.js"></script>
+<script src="splitter.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  var state = { parts: [], busy: false, fileName: '' };
+
+  function ar(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
+  function mb(bytes) {
+    var v = bytes / 1048576;
+    return ar(v.toFixed(1).replace('.', '٫')) + ' ميجا';
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function supportProblems() {
+    var p = [];
+    if (!window.PDFLib || !window.PDFLib.PDFDocument) p.push('مكتبة قراءة ملفات PDF مش اتحملت.');
+    if (!window.PDFSplitter) p.push('كود الأداة مش اتحمل.');
+    if (!(window.FileReader || (window.File && window.File.prototype && window.File.prototype.arrayBuffer))) {
+      p.push('المتصفح ده مش بيدعم قراءة الملفات من الجهاز.');
+    }
+    if (!window.Blob || !window.URL || !window.URL.createObjectURL) {
+      p.push('المتصفح ده مش بيدعم تنزيل الملفات.');
+    }
+    if (typeof window.Promise !== 'function' || typeof window.TextDecoder !== 'function') {
+      p.push('المتصفح قديم جدًا.');
+    }
+    return p;
+  }
+
+  function showUnsupported(list) {
+    var box = $('support');
+    box.innerHTML = '<strong>المتصفح ده مش داعم للأداة.</strong><br>' +
+      list.join('<br>') +
+      '<br>جرّب تفتح الرابط من كروم (Chrome) على أندرويد أو من متصفح حديث على الكمبيوتر.';
+    box.hidden = false;
+    $('pick').style.display = 'none';
+  }
+
+  function readBytes(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.arrayBuffer) {
+        file.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }, reject);
+        return;
+      }
+      var fr = new FileReader();
+      fr.onload = function () { resolve(new Uint8Array(fr.result)); };
+      fr.onerror = function () { reject(fr.error || new Error('READ_FAILED')); };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+
+  function partFileName(number, total) {
+    return 'الجزء ' + ar(number) + ' من ' + ar(total) + '.pdf';
+  }
+
+  function downloadBytes(bytes, filename) {
+    var blob = new Blob([bytes], { type: 'application/pdf' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 90000);
+  }
+
+  async function downloadAll(auto) {
+    if (!state.parts.length) return;
+    var total = state.parts.length;
+    for (var i = 0; i < total; i++) {
+      downloadBytes(state.parts[i].bytes, partFileName(state.parts[i].number, total));
+      if (i < total - 1) await sleep(auto ? 1100 : 700);
+    }
+  }
+
+  function setProgress(pct, text) {
+    $('progress').hidden = false;
+    $('bar').style.width = Math.max(2, Math.min(100, pct)) + '%';
+    if (text) $('status').textContent = text;
+  }
+
+  function showError(msg, detail) {
+    var box = document.createElement('div');
+    box.className = 'warn err';
+    box.innerHTML = '<strong>' + msg + '</strong>' + (detail ? '<br>' + detail : '');
+    $('warnings').appendChild(box);
+    $('progress').hidden = true;
+  }
+
+  function renderResults(result) {
+    var total = result.parts.length;
+    $('results').hidden = false;
+    $('results-title').textContent = 'الأجزاء جاهزة: ' + ar(total) + (total === 2 ? ' جزء' : ' أجزاء');
+    $('results-note').textContent = 'الملف الأصلي ' + ar(result.totalPages) + ' صفحة، اتقسم لـ' +
+      ar(total) + ' أجزاء، وكل جزء اتفتح وعدد صفحاته اتأكد.';
+
+    var ul = $('parts');
+    ul.innerHTML = '';
+    result.parts.forEach(function (p) {
+      var li = document.createElement('li');
+      li.className = 'part';
+
+      var idx = document.createElement('div');
+      idx.className = 'idx';
+      idx.textContent = ar(p.number);
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      var name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = partFileName(p.number, total);
+      var det = document.createElement('div');
+      det.className = 'det';
+      det.innerHTML = 'صفحات ' + ar(p.from) + ' إلى ' + ar(p.to) + ' &middot; ' + mb(p.bytes.length) +
+        ' &middot; <span class="' + (p.ok ? 'ok' : 'bad') + '">' +
+        (p.ok ? 'اتفتح سليم (' + ar(p.pageCount) + ' صفحة)' : 'فيه مشكلة') + '</span>';
+      meta.appendChild(name);
+      meta.appendChild(det);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'نزّل';
+      btn.addEventListener('click', function () {
+        downloadBytes(p.bytes, partFileName(p.number, total));
+      });
+
+      li.appendChild(idx);
+      li.appendChild(meta);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+
+    if (result.warnings && result.warnings.length) {
+      result.warnings.forEach(function (w) {
+        var box = document.createElement('div');
+        box.className = 'warn';
+        box.textContent = w;
+        $('warnings').appendChild(box);
+      });
+    }
+  }
+
+  async function handleFile(file) {
+    if (state.busy) return;
+    if (!file) return;
+    state.busy = true;
+    $('warnings').innerHTML = '';
+    $('results').hidden = true;
+    state.parts = [];
+
+    var name = file.name || 'ملف.pdf';
+    var isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
+    $('fileinfo').hidden = false;
+    $('f-name').textContent = name;
+    $('f-size').textContent = mb(file.size);
+    $('f-pages').textContent = '…';
+
+    if (!isPdf) {
+      showError('الملف ده مش PDF.', 'اختار ملف آخره ‎.pdf‎.');
+      $('f-pages').textContent = '—';
+      state.busy = false;
+      return;
+    }
+
+    setProgress(4, 'بيقرا الملف…');
+    var bytes;
+    try {
+      bytes = await readBytes(file);
+    } catch (e) {
+      showError('مش قادر أقرا الملف من الجهاز.', 'جرّب تختاره تاني.');
+      state.busy = false;
+      return;
+    }
+
+    try {
+      var result = await window.PDFSplitter.splitPdf(bytes, {
+        onProgress: function (p) {
+          if (p.stage === 'read') {
+            setProgress(8, 'بيفتح صفحات الملف…');
+          } else if (p.stage === 'split') {
+            setProgress(p.total ? 10 + (p.done / (p.total + 1)) * 70 : Math.min(80, 12 + p.done * 6),
+              p.total ? 'بيقسم… الجزء ' + ar(p.done) + ' من ' + ar(p.total) : 'بيقسم… الجزء ' + ar(p.done));
+          } else if (p.stage === 'verify') {
+            setProgress(82 + (p.done / p.total) * 16, 'بيتأكد إن كل جزء بيفتح (' + ar(p.done) + ' من ' + ar(p.total) + ')');
+          }
+        }
+      });
+
+      $('f-pages').textContent = ar(result.totalPages) + ' صفحة';
+      state.parts = result.parts;
+      state.fileName = name;
+      setProgress(100, 'خلصنا. ' + ar(result.parts.length) + ' أجزاء.');
+      renderResults(result);
+      $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      await downloadAll(true);
+    } catch (e) {
+      var code = e && e.message;
+      if (code === 'BAD_PDF') {
+        showError('الملف ده مش مقروء كـ PDF.', 'ممكن يكون محمي بكلمة سر أو تالف. جرّب ملف تاني.');
+      } else if (code === 'NO_PAGES') {
+        showError('الملف ده مفيهوش صفحات.');
+      } else if (e && e.name === 'RangeError') {
+        showError('الملف كبير جدًا على ذاكرة المتصفح.', 'جرّب على الكمبيوتر أو قسّمه على جهاز أقوى.');
+      } else {
+        showError('حصلت مشكلة أثناء التقسيم.', 'جرّب تحدّث الصفحة وتحاول تاني.');
+      }
+      $('f-pages').textContent = '—';
+    } finally {
+      state.busy = false;
+      $('file').value = '';
+    }
+  }
+
+  var problems = supportProblems();
+  if (problems.length) {
+    showUnsupported(problems);
+  } else {
+    $('file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) handleFile(f);
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      $('pick').addEventListener(ev, function (e) { e.preventDefault(); $('pick').classList.add('hover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      $('pick').addEventListener(ev, function (e) { e.preventDefault(); $('pick').classList.remove('hover'); });
+    });
+    $('pick').addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+    $('dl-all').addEventListener('click', function () { downloadAll(false); });
+  }
+})();
+</script>
+</body>
+</html>
