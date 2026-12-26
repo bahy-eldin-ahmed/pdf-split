@@ -129,7 +129,7 @@
       <p class="note" id="results-note"></p>
       <ul class="parts" id="parts"></ul>
       <button class="all" id="dl-all">نزّل كل الأجزاء تاني</button>
-      <p class="hint">لو المتصفح سألك «هل تسمح بتنزيل أكتر من ملف؟» اضغط «سماح» عشان الأجزاء كلها تنزل.</p>
+      <p class="hint">لو المتصفح سألك «هل تسمح بتنزيل أكتر من ملف؟» اضغط «سماح» عشان الأجزاء كلها تنزل. ولو جزء مش نزل، اضغط «نزّل» اللي جنبه.</p>
     </div>
   </section>
 
@@ -152,7 +152,11 @@
   function ar(n) {
     return String(n).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
   }
-  function mb(bytes) {
+  function fmtSize(bytes) {
+    if (bytes < 1048576) {
+      var kb = Math.max(1, Math.round(bytes / 1024));
+      return ar(kb) + ' كيلو';
+    }
     var v = bytes / 1048576;
     return ar(v.toFixed(1).replace('.', '٫')) + ' ميجا';
   }
@@ -262,7 +266,7 @@
       name.textContent = partFileName(p.number, total);
       var det = document.createElement('div');
       det.className = 'det';
-      det.innerHTML = 'صفحات ' + ar(p.from) + ' إلى ' + ar(p.to) + ' &middot; ' + mb(p.bytes.length) +
+      det.innerHTML = 'صفحات ' + ar(p.from) + ' إلى ' + ar(p.to) + ' &middot; ' + fmtSize(p.bytes.length) +
         ' &middot; <span class="' + (p.ok ? 'ok' : 'bad') + '">' +
         (p.ok ? 'اتفتح سليم (' + ar(p.pageCount) + ' صفحة)' : 'فيه مشكلة') + '</span>';
       meta.appendChild(name);
@@ -303,7 +307,7 @@
     var isPdf = /\.pdf$/i.test(name) || file.type === 'application/pdf';
     $('fileinfo').hidden = false;
     $('f-name').textContent = name;
-    $('f-size').textContent = mb(file.size);
+    $('f-size').textContent = fmtSize(file.size);
     $('f-pages').textContent = '…';
 
     if (!isPdf) {
